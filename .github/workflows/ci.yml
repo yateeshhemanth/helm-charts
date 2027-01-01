@@ -101,18 +101,19 @@ jobs:
           set -euo pipefail
           kubectl get pods,svc,ingress,hpa,pdb,cronjob,jobs -A
           # ct names releases after the chart and the ci values file
-          app_svc=$(kubectl get svc -l app.kubernetes.io/name=app -o jsonpath='{.items[0].metadata.name}')
-          app_ns=$(kubectl get svc -l app.kubernetes.io/name=app -o jsonpath='{.items[0].metadata.namespace}')
+          # Pick the app Service by its release name (ct names releases <chart>-<random>).
+          read -r app_ns app_svc < <(kubectl get svc -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' | grep -E '^app-[a-z0-9]+ app-' | head -n1)
+          echo "checking svc/$app_svc in $app_ns"
           kubectl -n "$app_ns" port-forward "svc/$app_svc" 18080:80 >/tmp/pf.log 2>&1 &
           sleep 3
           curl -fsS http://127.0.0.1:18080/ | grep -q "Welcome to nginx"
           echo "app answered on /"
           # wait for at least one CronJob run to complete
           for i in $(seq 1 30); do
-            done_jobs=$(kubectl get jobs -A -l app.kubernetes.io/name=cronjob -o jsonpath='{range .items[*]}{.status.succeeded}{"\n"}{end}' | grep -c '^1' || true)
+            done_jobs=$(kubectl get jobs -A -o jsonpath='{range .items[*]}{.status.succeeded}{"\n"}{end}' | grep -c '^1' || true)
             if [ "$done_jobs" -ge 1 ]; then
               echo "cronjob completed $done_jobs run(s)"
-              kubectl get jobs -A -l app.kubernetes.io/name=cronjob
+              kubectl get jobs -A | grep cronjob-
               exit 0
             fi
             sleep 10
