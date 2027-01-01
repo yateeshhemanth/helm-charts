@@ -67,6 +67,20 @@ configMap:
 envFromConfigMaps: []
 envFromSecrets: []
 
+# Optional ExternalSecret, same as in the app chart. The Secret it writes is
+# loaded with envFrom.
+externalSecret:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: ""
+    kind: SecretStore
+  target:
+    name: ""
+    creationPolicy: Owner
+  data: []
+  dataFrom: []
+
 resources:
   requests:
     cpu: 10m
@@ -81,6 +95,23 @@ volumes:
 volumeMounts:
   - name: tmp
     mountPath: /tmp
+
+# Optional NetworkPolicy for the job pods. Jobs don't accept connections, so by
+# default all ingress is denied. Turn on egress restriction if the job should
+# only reach certain places (DNS is allowed by default).
+networkPolicy:
+  enabled: false
+  ingress:
+    allowSameNamespace: false
+    allowIngressController: false
+    ingressControllerNamespace: ingress-nginx
+    ingressControllerNamespaceLabels: {}
+    ingressControllerPodLabels: {}
+    extraRules: []
+  egress:
+    enabled: false
+    allowDNS: true
+    extraRules: []
 
 nodeSelector: {}
 tolerations: []

@@ -32,9 +32,8 @@ spec:
       {{- end }}
       template:
         metadata:
-          {{- with .Values.podAnnotations }}
-          annotations:
-            {{- toYaml . | nindent 12 }}
+          {{- with include "common.podAnnotations" (dict "root" . "configMapPath" "configmap.yaml") | trim }}
+          {{- . | nindent 10 }}
           {{- end }}
           labels:
             {{- include "common.selectorLabels" . | nindent 12 }}

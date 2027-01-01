@@ -1,0 +1,6 @@
+# Second install scenario: NetworkPolicy that denies ingress and restricts egress to DNS.
+schedule: "* * * * *"
+networkPolicy:
+  enabled: true
+  egress:
+    enabled: true
