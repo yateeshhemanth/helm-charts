@@ -1,0 +1,21 @@
+apiVersion: v2
+name: cronjob
+description: A hardened CronJob for scheduled batch work, with ServiceAccount, ConfigMap/Secret refs and history limits.
+type: application
+version: 0.1.0
+appVersion: "1.37"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/yateeshhemanth/helm-charts
+sources:
+  - https://github.com/yateeshhemanth/helm-charts
+keywords:
+  - cronjob
+  - batch
+  - security
+maintainers:
+  - name: Yateesh Hemanth
+    url: https://github.com/yateeshhemanth
+dependencies:
+  - name: common
+    version: 0.1.0
+    repository: file://../common

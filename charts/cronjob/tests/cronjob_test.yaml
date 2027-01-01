@@ -1,0 +1,108 @@
+suite: cronjob
+templates:
+  - cronjob.yaml
+release:
+  name: nightly
+tests:
+  - it: renders a CronJob
+    asserts:
+      - isKind:
+          of: CronJob
+      - isAPIVersion:
+          of: batch/v1
+      - equal:
+          path: metadata.name
+          value: nightly-cronjob
+
+  - it: uses the default schedule and concurrency policy
+    asserts:
+      - equal:
+          path: spec.schedule
+          value: "0 * * * *"
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+      - notExists:
+          path: spec.timeZone
+
+  - it: sets a time zone when given
+    set:
+      timeZone: Asia/Kolkata
+    asserts:
+      - equal:
+          path: spec.timeZone
+          value: Asia/Kolkata
+
+  - it: keeps history limits and cleans up finished jobs
+    asserts:
+      - equal:
+          path: spec.successfulJobsHistoryLimit
+          value: 3
+      - equal:
+          path: spec.failedJobsHistoryLimit
+          value: 1
+      - equal:
+          path: spec.jobTemplate.spec.ttlSecondsAfterFinished
+          value: 3600
+      - equal:
+          path: spec.jobTemplate.spec.backoffLimit
+          value: 2
+
+  - it: applies the hardened security defaults to the job pod
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser
+          value: 65534
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: mounts a writable /tmp
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /tmp
+
+  - it: can be suspended
+    set:
+      suspend: true
+    asserts:
+      - equal:
+          path: spec.suspend
+          value: true
+
+  - it: loads referenced Secrets
+    set:
+      envFromSecrets:
+        - backup-credentials
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].envFrom
+          content:
+            secretRef:
+              name: backup-credentials
+
+  - it: prefixes the image with a registry
+    set:
+      image.registry: ghcr.io
+      image.repository: myorg/backup
+      image.tag: v2
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].image
+          value: ghcr.io/myorg/backup:v2

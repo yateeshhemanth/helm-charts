@@ -1,0 +1,7 @@
+# Used by chart-testing (ct install) on kind.
+# Runs every minute so the install check can see a Job actually finish.
+schedule: "* * * * *"
+configMap:
+  create: true
+  data:
+    JOB_ENV: ci

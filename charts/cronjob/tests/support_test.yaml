@@ -1,0 +1,37 @@
+suite: cronjob serviceaccount and configmap
+release:
+  name: nightly
+tests:
+  - it: creates a ServiceAccount without token automount
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: nightly-cronjob
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: does not create a ConfigMap by default
+    template: configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: creates a ConfigMap and loads it with envFrom
+    set:
+      configMap:
+        create: true
+        data:
+          TARGET: s3
+    asserts:
+      - equal:
+          path: data.TARGET
+          value: s3
+        template: configmap.yaml
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].envFrom
+          content:
+            configMapRef:
+              name: nightly-cronjob-config
+        template: cronjob.yaml

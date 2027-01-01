@@ -1,0 +1,88 @@
+# Default values for the cronjob chart.
+# busybox is only a placeholder so the chart renders and installs. Point
+# image.repository at your own job image and set command/args.
+
+nameOverride: ""
+fullnameOverride: ""
+commonLabels: {}
+
+schedule: "0 * * * *"
+# IANA time zone, e.g. "Asia/Kolkata". Needs Kubernetes 1.27+. Empty = controller's zone (UTC).
+timeZone: ""
+suspend: false
+
+# Allow, Forbid or Replace
+concurrencyPolicy: Forbid
+startingDeadlineSeconds: null
+successfulJobsHistoryLimit: 3
+failedJobsHistoryLimit: 1
+
+job:
+  backoffLimit: 2
+  completions: 1
+  parallelism: 1
+  activeDeadlineSeconds: null
+  # Clean up finished Jobs after an hour.
+  ttlSecondsAfterFinished: 3600
+
+restartPolicy: OnFailure
+
+image:
+  registry: ""
+  repository: busybox
+  tag: "1.37"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  automount: false
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsUser: 65534
+  runAsGroup: 65534
+  fsGroup: 65534
+
+securityContext: {}
+
+command:
+  - sh
+  - -c
+args:
+  - echo "hello from $(date -u +%FT%TZ)"
+
+env: []
+
+configMap:
+  create: false
+  data: {}
+
+envFromConfigMaps: []
+envFromSecrets: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+
+# Writable scratch space, since the root filesystem is read-only by default.
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""

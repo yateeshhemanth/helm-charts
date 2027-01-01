@@ -1,0 +1,10 @@
+{{ include "common.fullname" . }} is installed with schedule "{{ .Values.schedule }}"{{ with .Values.timeZone }} ({{ . }}){{ end }}.
+
+See the schedule and last run:
+  kubectl -n {{ .Release.Namespace }} get cronjob {{ include "common.fullname" . }}
+
+Trigger a run by hand:
+  kubectl -n {{ .Release.Namespace }} create job --from=cronjob/{{ include "common.fullname" . }} {{ include "common.fullname" . }}-manual
+
+Recent runs:
+  kubectl -n {{ .Release.Namespace }} get jobs,pods -l app.kubernetes.io/instance={{ .Release.Name }}
