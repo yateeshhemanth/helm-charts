@@ -1,0 +1,10 @@
+# chart-testing config
+chart-dirs:
+  - charts
+target-branch: main
+helm-extra-args: --timeout 600s
+# The maintainer check looks the name up as a GitHub collaborator and fails
+# for a personal repo, so it is off.
+validate-maintainers: false
+excluded-charts:
+  - common
