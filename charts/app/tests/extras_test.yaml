@@ -1,0 +1,160 @@
+suite: service, ingress, hpa, pdb, servicemonitor, serviceaccount
+release:
+  name: demo
+tests:
+  - it: exposes port 80 to the http container port
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 80
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+      - equal:
+          path: spec.type
+          value: ClusterIP
+
+  - it: creates a ServiceAccount without token automount
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: demo-app
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: skips the ServiceAccount when create is false
+    template: serviceaccount.yaml
+    set:
+      serviceAccount.create: false
+      serviceAccount.name: existing-sa
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: uses an existing ServiceAccount name on the pods
+    template: deployment.yaml
+    set:
+      serviceAccount.create: false
+      serviceAccount.name: existing-sa
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: existing-sa
+
+  - it: has no Ingress, HPA, PDB or ServiceMonitor by default
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: ingress.yaml
+      - hasDocuments:
+          count: 0
+        template: hpa.yaml
+      - hasDocuments:
+          count: 0
+        template: pdb.yaml
+      - hasDocuments:
+          count: 0
+        template: servicemonitor.yaml
+
+  - it: renders an Ingress with class and TLS
+    template: ingress.yaml
+    set:
+      ingress:
+        enabled: true
+        className: nginx
+        hosts:
+          - host: demo.example.com
+            paths:
+              - path: /
+                pathType: Prefix
+        tls:
+          - secretName: demo-tls
+            hosts:
+              - demo.example.com
+    asserts:
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+      - equal:
+          path: spec.tls[0].secretName
+          value: demo-tls
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: demo-app
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port.name
+          value: http
+
+  - it: omits ingressClassName when not set
+    template: ingress.yaml
+    set:
+      ingress.enabled: true
+    asserts:
+      - notExists:
+          path: spec.ingressClassName
+
+  - it: renders an HPA with CPU and memory targets
+    template: hpa.yaml
+    set:
+      autoscaling:
+        enabled: true
+        minReplicas: 2
+        maxReplicas: 6
+        targetCPUUtilizationPercentage: 70
+        targetMemoryUtilizationPercentage: 80
+    asserts:
+      - isAPIVersion:
+          of: autoscaling/v2
+      - equal:
+          path: spec.maxReplicas
+          value: 6
+      - lengthEqual:
+          path: spec.metrics
+          count: 2
+      - equal:
+          path: spec.metrics[0].resource.target.averageUtilization
+          value: 70
+
+  - it: renders a PDB with minAvailable
+    template: pdb.yaml
+    set:
+      podDisruptionBudget.enabled: true
+    asserts:
+      - equal:
+          path: spec.minAvailable
+          value: 1
+      - notExists:
+          path: spec.maxUnavailable
+
+  - it: renders a PDB with maxUnavailable instead
+    template: pdb.yaml
+    set:
+      podDisruptionBudget.enabled: true
+      podDisruptionBudget.maxUnavailable: 1
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 1
+      - notExists:
+          path: spec.minAvailable
+
+  - it: renders a ServiceMonitor
+    template: servicemonitor.yaml
+    set:
+      serviceMonitor.enabled: true
+      serviceMonitor.labels:
+        release: kube-prometheus-stack
+    asserts:
+      - isAPIVersion:
+          of: monitoring.coreos.com/v1
+      - equal:
+          path: metadata.labels.release
+          value: kube-prometheus-stack
+      - equal:
+          path: spec.endpoints[0].path
+          value: /metrics

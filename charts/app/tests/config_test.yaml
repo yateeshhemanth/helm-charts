@@ -1,0 +1,66 @@
+suite: config and secrets
+templates:
+  - deployment.yaml
+  - configmap.yaml
+release:
+  name: demo
+tests:
+  - it: does not create a ConfigMap by default
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: configmap.yaml
+
+  - it: creates a ConfigMap and loads it with envFrom
+    set:
+      configMap:
+        create: true
+        data:
+          LOG_LEVEL: info
+    asserts:
+      - equal:
+          path: metadata.name
+          value: demo-app-config
+        template: configmap.yaml
+      - equal:
+          path: data.LOG_LEVEL
+          value: info
+        template: configmap.yaml
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            configMapRef:
+              name: demo-app-config
+        template: deployment.yaml
+      - exists:
+          path: spec.template.metadata.annotations["checksum/config"]
+        template: deployment.yaml
+
+  - it: references existing ConfigMaps and Secrets
+    set:
+      envFromConfigMaps:
+        - shared-config
+      envFromSecrets:
+        - db-credentials
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].envFrom
+          count: 2
+        template: deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content:
+            secretRef:
+              name: db-credentials
+        template: deployment.yaml
+
+  - it: passes plain env vars through
+    set:
+      env:
+        - name: PORT
+          value: "8080"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: PORT
+        template: deployment.yaml

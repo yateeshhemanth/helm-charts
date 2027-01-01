@@ -1,0 +1,181 @@
+# Default values for the app chart.
+# The defaults run nginx-unprivileged as a stand-in so a fresh install works
+# without writing values first. Swap the image for your own app.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Extra labels added to every object.
+commonLabels: {}
+
+replicaCount: 1
+
+image:
+  registry: ""
+  repository: nginxinc/nginx-unprivileged
+  # Defaults to the chart appVersion when empty.
+  tag: ""
+  # Takes precedence over tag when set, e.g. "sha256:...".
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# ServiceAccount for the pods. Token automount is off by default because most
+# apps never talk to the Kubernetes API.
+serviceAccount:
+  create: true
+  name: ""
+  automount: false
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+# Merged on top of the chart defaults (runAsNonRoot, RuntimeDefault seccomp).
+podSecurityContext:
+  runAsUser: 101
+  runAsGroup: 101
+  fsGroup: 101
+
+# Merged on top of the chart defaults (no privilege escalation, read-only root
+# filesystem, drop ALL capabilities, runAsNonRoot).
+securityContext: {}
+
+# Container port the app listens on. nginx-unprivileged listens on 8080.
+containerPort: 8080
+
+command: []
+args: []
+
+# Plain environment variables, passed through as-is.
+# env:
+#   - name: LOG_LEVEL
+#     value: info
+env: []
+
+# Create a ConfigMap from configMap.data and load it with envFrom.
+configMap:
+  create: false
+  data: {}
+
+# Names of existing ConfigMaps / Secrets to load with envFrom.
+# The chart never creates Secrets, so credentials stay out of values files.
+envFromConfigMaps: []
+envFromSecrets: []
+
+livenessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 2
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+startupProbe:
+  enabled: false
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 5
+  failureThreshold: 30
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+# A read-only root filesystem means the app needs writable emptyDirs for
+# anything it writes. nginx needs /tmp (pid file, temp paths) and its cache dir.
+volumes:
+  - name: tmp
+    emptyDir: {}
+  - name: cache
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
+  - name: cache
+    mountPath: /var/cache/nginx
+
+# Spread pods across nodes. ScheduleAnyway so a single-node cluster still
+# schedules everything. The selector is filled in with the chart's labels
+# unless you set one.
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+terminationGracePeriodSeconds: 30
+
+# Rolling update strategy. maxUnavailable 0 keeps capacity during deploys.
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: http
+  annotations: {}
+
+ingress:
+  enabled: false
+  # ingressClassName, e.g. nginx, traefik. Left empty to use the cluster default.
+  className: ""
+  annotations: {}
+  hosts:
+    - host: app.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  # TLS entries as in the Ingress spec:
+  # tls:
+  #   - secretName: app-tls
+  #     hosts:
+  #       - app.example.com
+  tls: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+  # Leave unset to scale on CPU only.
+  targetMemoryUtilizationPercentage: null
+  behavior: {}
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  # maxUnavailable: 1   # set one of minAvailable / maxUnavailable
+
+# Needs the Prometheus Operator CRDs (monitoring.coreos.com/v1) in the cluster.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  path: /metrics
+  labels: {}
+  relabelings: []
+  metricRelabelings: []

@@ -1,0 +1,19 @@
+{{ include "common.fullname" . }} is installed.
+
+{{- if .Values.ingress.enabled }}
+The app should be reachable at:
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else if eq .Values.service.type "ClusterIP" }}
+No Ingress is enabled. To reach it from your machine:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "common.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://127.0.0.1:8080/
+{{- else }}
+Service type is {{ .Values.service.type }}. Check: kubectl -n {{ .Release.Namespace }} get svc {{ include "common.fullname" . }}
+{{- end }}
+
+Pods run as non-root with a read-only root filesystem. If your image writes
+somewhere other than the mounted emptyDirs, it will fail with "read-only file
+system". Add a volume for that path or set securityContext.readOnlyRootFilesystem=false.
