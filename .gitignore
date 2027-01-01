@@ -1,0 +1,4 @@
+# packaged dependencies and chart archives
+charts/*/charts/
+charts/*/Chart.lock
+*.tgz
