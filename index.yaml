@@ -1,6 +1,45 @@
 apiVersion: v1
 entries:
   app:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: Optional NetworkPolicy (default deny ingress, allow same namespace and ingress controller)
+        - kind: added
+          description: Optional Gateway API HTTPRoute as an alternative to Ingress
+        - kind: added
+          description: Optional ExternalSecret whose Secret is loaded with envFrom
+        - kind: added
+          description: extraVolumes, extraVolumeMounts, initContainers and sidecars
+        - kind: changed
+          description: Depends on common 0.2.0
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: 1.27-alpine
+    created: "2027-01-01T07:22:41.686123242Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.2.0
+    description: A hardened Deployment for a stateless web app or API, with Service,
+      Ingress, HPA, PDB and optional ServiceMonitor.
+    digest: 7d04f5662337bb3d4d81d6b06d78009eea16146a8769e25bdbdc9e8c040f8579
+    home: https://github.com/yateeshhemanth/helm-charts
+    keywords:
+    - deployment
+    - web
+    - security
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: app
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: application
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/app-0.2.0/app-0.2.0.tgz
+    version: 0.2.0
   - apiVersion: v2
     appVersion: 1.27-alpine
     created: "2027-01-01T06:37:57.125477576Z"
@@ -27,7 +66,68 @@ entries:
     urls:
     - https://github.com/yateeshhemanth/helm-charts/releases/download/app-0.1.0/app-0.1.0.tgz
     version: 0.1.0
+  common:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: Helpers for NetworkPolicy, ExternalSecret and pod checksum annotations
+        - kind: changed
+          description: envFrom also loads the Secret written by an ExternalSecret when enabled
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: 1.0.0
+    created: "2027-01-01T07:22:41.899301777Z"
+    description: Shared template helpers (names, labels, image, security contexts)
+      for the app, cronjob and worker charts.
+    digest: 5c35e0a64197ded5fda70e2649afca9eab3771374fe35520487f8f8245a5d75b
+    home: https://github.com/yateeshhemanth/helm-charts
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: common
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: library
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/common-0.2.0/common-0.2.0.tgz
+    version: 0.2.0
   cronjob:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: Optional NetworkPolicy for job pods, denying all ingress by default
+        - kind: added
+          description: Optional ExternalSecret whose Secret is loaded with envFrom
+        - kind: changed
+          description: Job pods get checksum annotations for the chart ConfigMap and ExternalSecret
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: "1.37"
+    created: "2027-01-01T07:22:42.085763189Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.2.0
+    description: A hardened CronJob for scheduled batch work, with ServiceAccount,
+      ConfigMap/Secret refs and history limits.
+    digest: 11b8194903f18c92a11cf60b7d1239c2438986c4d89969ce381b7c3de1a5e8cd
+    home: https://github.com/yateeshhemanth/helm-charts
+    keywords:
+    - cronjob
+    - batch
+    - security
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: cronjob
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: application
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/cronjob-0.2.0/cronjob-0.2.0.tgz
+    version: 0.2.0
   - apiVersion: v2
     appVersion: "1.37"
     created: "2027-01-01T06:37:57.334393857Z"
@@ -54,4 +154,37 @@ entries:
     urls:
     - https://github.com/yateeshhemanth/helm-charts/releases/download/cronjob-0.1.0/cronjob-0.1.0.tgz
     version: 0.1.0
-generated: "2027-01-01T06:37:57.334397213Z"
+  worker:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: First release, Deployment or StatefulSet for queue consumers and background workers
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: "1.37"
+    created: "2027-01-01T07:22:42.278185673Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.2.0
+    description: A hardened Deployment or StatefulSet for queue consumers and background
+      workers, with headless Service, PDB and optional KEDA.
+    digest: 42381eb3acf710cd7b9463704e8801310d8cbbbe6bc06cafadd70f936ba0341f
+    home: https://github.com/yateeshhemanth/helm-charts
+    keywords:
+    - worker
+    - consumer
+    - statefulset
+    - keda
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: worker
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: application
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/worker-0.1.0/worker-0.1.0.tgz
+    version: 0.1.0
+generated: "2027-01-01T07:22:42.278201045Z"
