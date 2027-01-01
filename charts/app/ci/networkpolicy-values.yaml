@@ -1,0 +1,36 @@
+# Third install scenario: NetworkPolicy on, extra volume, init container and sidecar.
+# HTTPRoute and ExternalSecret are left off here because kind has no Gateway API
+# CRDs or external-secrets operator. They are checked by kubeconform and unit tests.
+replicaCount: 2
+networkPolicy:
+  enabled: true
+  ingress:
+    allowSameNamespace: true
+    allowIngressController: true
+    ingressControllerNamespace: ingress-nginx
+extraVolumes:
+  - name: html
+    emptyDir: {}
+extraVolumeMounts:
+  - name: html
+    mountPath: /srv/html
+initContainers:
+  - name: init-tmp
+    image: busybox:1.37
+    command: ["sh", "-c", "echo init done"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      capabilities:
+        drop: ["ALL"]
+sidecars:
+  - name: sidecar
+    image: busybox:1.37
+    command: ["sh", "-c", "while true; do sleep 30; done"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      capabilities:
+        drop: ["ALL"]
