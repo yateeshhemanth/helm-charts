@@ -77,7 +77,7 @@ jobs:
           # worker scaled by KEDA
           helm template ci charts/worker --set keda.enabled=true --set 'keda.triggers[0].type=redis' \
             --set 'keda.triggers[0].metadata.address=redis:6379' --set 'keda.triggers[0].metadata.listName=jobs' \
-            --set 'keda.triggers[0].metadata.listLength=5' | kubeconform -strict -summary "${schemas[@]}"
+            --set-string 'keda.triggers[0].metadata.listLength=5' | kubeconform -strict -summary "${schemas[@]}"
 
   install:
     runs-on: ubuntu-latest
