@@ -1,0 +1,180 @@
+# Default values for the worker chart.
+# Meant for queue consumers and other background processes that don't serve
+# HTTP traffic. busybox sleeping is only a placeholder so the chart installs.
+
+nameOverride: ""
+fullnameOverride: ""
+commonLabels: {}
+
+# Deployment or StatefulSet. Use StatefulSet when each replica needs its own
+# volume (volumeClaimTemplates) or a stable network identity.
+workloadKind: Deployment
+
+replicaCount: 1
+
+image:
+  registry: ""
+  repository: busybox
+  tag: "1.37"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  automount: false
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsUser: 65534
+  runAsGroup: 65534
+  fsGroup: 65534
+
+securityContext: {}
+
+command:
+  - sh
+  - -c
+args:
+  - while true; do echo "worker heartbeat $(date -u +%FT%TZ)"; sleep 30; done
+
+env: []
+
+configMap:
+  create: false
+  data: {}
+
+envFromConfigMaps: []
+envFromSecrets: []
+
+# Optional ExternalSecret, same as in the app chart. The Secret it writes is
+# loaded with envFrom.
+externalSecret:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: ""
+    kind: SecretStore
+  target:
+    name: ""
+    creationPolicy: Owner
+  data: []
+  dataFrom: []
+
+# Workers usually have no HTTP endpoint, so probes are off by default. Turn
+# them on with an exec or tcpSocket probe if the worker exposes something.
+livenessProbe:
+  enabled: false
+  exec:
+    command: ["sh", "-c", "test -f /tmp/healthy"]
+  periodSeconds: 30
+
+readinessProbe:
+  enabled: false
+  exec:
+    command: ["sh", "-c", "test -f /tmp/ready"]
+  periodSeconds: 10
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+# Writable scratch space, since the root filesystem is read-only by default.
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
+
+extraVolumes: []
+extraVolumeMounts: []
+
+# Only used when workloadKind is StatefulSet.
+statefulSet:
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  # PVC templates, one PVC per replica. Mount them with volumeMounts using the
+  # template name.
+  # volumeClaimTemplates:
+  #   - metadata:
+  #       name: data
+  #     spec:
+  #       accessModes: ["ReadWriteOnce"]
+  #       resources:
+  #         requests:
+  #           storage: 1Gi
+  volumeClaimTemplates: []
+  # Optional, e.g. {whenDeleted: Retain, whenScaled: Retain}. Needs Kubernetes 1.27+.
+  persistentVolumeClaimRetentionPolicy: {}
+
+# Only used when workloadKind is Deployment.
+strategy:
+  type: RollingUpdate
+
+# Headless Service (clusterIP: None). Gives StatefulSet pods stable DNS names
+# like <pod>.<fullname>-headless.<namespace>.svc. Created for Deployments too,
+# so switching workloadKind doesn't change the Service.
+headlessService:
+  enabled: true
+  annotations: {}
+  # Optional ports, e.g. for a metrics endpoint.
+  # ports:
+  #   - name: metrics
+  #     port: 9090
+  #     targetPort: 9090
+  ports: []
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+  # maxUnavailable: 1   # set one of minAvailable / maxUnavailable
+
+# Optional KEDA ScaledObject (needs the KEDA CRDs). When enabled, replicaCount
+# is left out of the workload so KEDA owns the replica count.
+keda:
+  enabled: false
+  minReplicaCount: 0
+  maxReplicaCount: 10
+  pollingInterval: 30
+  cooldownPeriod: 300
+  # triggers:
+  #   - type: redis
+  #     metadata:
+  #       address: redis:6379
+  #       listName: jobs
+  #       listLength: "10"
+  triggers: []
+  advanced: {}
+
+# Optional NetworkPolicy. Workers don't receive traffic from an ingress
+# controller, so by default only pods in the same namespace may connect.
+networkPolicy:
+  enabled: false
+  ingress:
+    allowSameNamespace: true
+    allowIngressController: false
+    ingressControllerNamespace: ingress-nginx
+    ingressControllerNamespaceLabels: {}
+    ingressControllerPodLabels: {}
+    extraRules: []
+  egress:
+    enabled: false
+    allowDNS: true
+    extraRules: []
+
+terminationGracePeriodSeconds: 60
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""

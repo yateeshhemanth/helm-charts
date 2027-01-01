@@ -1,0 +1,18 @@
+# Second install scenario: StatefulSet with a PVC per replica.
+workloadKind: StatefulSet
+replicaCount: 2
+statefulSet:
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Mi
+extraVolumeMounts:
+  - name: data
+    mountPath: /data
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1

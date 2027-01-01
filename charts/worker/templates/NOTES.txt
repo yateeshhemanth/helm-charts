@@ -1,0 +1,19 @@
+{{ include "common.fullname" . }} is installed as a {{ .Values.workloadKind }}.
+
+Check the pods:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+{{- if .Values.headlessService.enabled }}
+
+Headless Service: {{ include "common.fullname" . }}-headless
+{{- if eq .Values.workloadKind "StatefulSet" }}
+Pod DNS names look like {{ include "common.fullname" . }}-0.{{ include "common.fullname" . }}-headless.{{ .Release.Namespace }}.svc
+{{- end }}
+{{- end }}
+{{- if .Values.keda.enabled }}
+
+KEDA controls the replica count ({{ .Values.keda.minReplicaCount }} to {{ .Values.keda.maxReplicaCount }}).
+  kubectl -n {{ .Release.Namespace }} get scaledobject {{ include "common.fullname" . }}
+{{- end }}
+
+Pods run as non-root with a read-only root filesystem. If the worker writes to
+disk, mount a volume at that path or use a volumeClaimTemplate with a StatefulSet.
