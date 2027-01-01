@@ -1,0 +1,57 @@
+apiVersion: v1
+entries:
+  app:
+  - apiVersion: v2
+    appVersion: 1.27-alpine
+    created: "2027-01-01T06:37:57.125477576Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.0
+    description: A hardened Deployment for a stateless web app or API, with Service,
+      Ingress, HPA, PDB and optional ServiceMonitor.
+    digest: 174c75911f7f0f70d135187cc8edd486b60916a32035f6a39740b9e366ae1f5a
+    home: https://github.com/yateeshhemanth/helm-charts
+    keywords:
+    - deployment
+    - web
+    - security
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: app
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: application
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/app-0.1.0/app-0.1.0.tgz
+    version: 0.1.0
+  cronjob:
+  - apiVersion: v2
+    appVersion: "1.37"
+    created: "2027-01-01T06:37:57.334393857Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.1.0
+    description: A hardened CronJob for scheduled batch work, with ServiceAccount,
+      ConfigMap/Secret refs and history limits.
+    digest: 371b8ed6b98956f4c7477b9e416ff2c75e184c73d2d489de7c63d69574ecc9b8
+    home: https://github.com/yateeshhemanth/helm-charts
+    keywords:
+    - cronjob
+    - batch
+    - security
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Yateesh Hemanth
+      url: https://github.com/yateeshhemanth
+    name: cronjob
+    sources:
+    - https://github.com/yateeshhemanth/helm-charts
+    type: application
+    urls:
+    - https://github.com/yateeshhemanth/helm-charts/releases/download/cronjob-0.1.0/cronjob-0.1.0.tgz
+    version: 0.1.0
+generated: "2027-01-01T06:37:57.334397213Z"
