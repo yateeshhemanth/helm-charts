@@ -1,13 +1,20 @@
 apiVersion: v2
 name: common
-description: Shared template helpers (names, labels, image, security contexts) for the app and cronjob charts.
+description: Shared template helpers (names, labels, image, security contexts) for the app, cronjob and worker charts.
 type: library
-version: 0.1.0
+version: 0.2.0
 appVersion: "1.0.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/yateeshhemanth/helm-charts
 sources:
   - https://github.com/yateeshhemanth/helm-charts
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/changes: |
+    - kind: added
+      description: Helpers for NetworkPolicy, ExternalSecret and pod checksum annotations
+    - kind: changed
+      description: envFrom also loads the Secret written by an ExternalSecret when enabled
 maintainers:
   - name: Yateesh Hemanth
     url: https://github.com/yateeshhemanth
