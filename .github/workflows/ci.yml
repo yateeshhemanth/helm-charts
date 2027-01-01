@@ -94,7 +94,7 @@ jobs:
           done
 
       - name: ct install
-        run: ct install --config ct.yaml --all
+        run: ct install --config ct.yaml --all --skip-clean-up
 
       - name: Check the app answers and the cron job ran
         run: |
