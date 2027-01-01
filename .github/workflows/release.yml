@@ -23,7 +23,7 @@ jobs:
 
       - name: Build chart dependencies
         run: |
-          for c in charts/app charts/cronjob; do
+          for c in charts/app charts/cronjob charts/worker; do
             helm dependency build "$c"
           done
 

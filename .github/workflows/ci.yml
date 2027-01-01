@@ -33,7 +33,7 @@ jobs:
 
       - name: Build chart dependencies
         run: |
-          for c in charts/app charts/cronjob; do
+          for c in charts/app charts/cronjob charts/worker; do
             helm dependency build "$c"
           done
 
@@ -43,7 +43,7 @@ jobs:
       - name: helm-unittest
         run: |
           helm plugin install https://github.com/helm-unittest/helm-unittest --version v0.8.2
-          helm unittest charts/app charts/cronjob
+          helm unittest charts/app charts/cronjob charts/worker
 
       - name: Install kubeconform
         run: |
@@ -61,6 +61,23 @@ jobs:
           helm template ci charts/app | kubeconform -strict -summary "${schemas[@]}"
           helm template ci charts/app -f charts/app/ci/ingress-hpa-values.yaml --set serviceMonitor.enabled=true --set podDisruptionBudget.enabled=true | kubeconform -strict -summary "${schemas[@]}"
           helm template ci charts/cronjob -f charts/cronjob/ci/default-values.yaml | kubeconform -strict -summary "${schemas[@]}"
+          helm template ci charts/cronjob -f charts/cronjob/ci/networkpolicy-values.yaml | kubeconform -strict -summary "${schemas[@]}"
+          # app with the Gateway API route, ExternalSecret and NetworkPolicy
+          helm template ci charts/app -f charts/app/ci/networkpolicy-values.yaml \
+            --set httpRoute.enabled=true --set httpRoute.hostnames[0]=demo.local \
+            --set externalSecret.enabled=true --set externalSecret.secretStoreRef.name=ci-store \
+            --set 'externalSecret.dataFrom[0].extract.key=ci/app' | kubeconform -strict -summary "${schemas[@]}"
+          # cronjob with an ExternalSecret
+          helm template ci charts/cronjob --set externalSecret.enabled=true --set externalSecret.secretStoreRef.name=ci-store \
+            --set 'externalSecret.dataFrom[0].extract.key=ci/job' | kubeconform -strict -summary "${schemas[@]}"
+          helm template ci charts/worker | kubeconform -strict -summary "${schemas[@]}"
+          helm template ci charts/worker -f charts/worker/ci/statefulset-values.yaml --set networkPolicy.enabled=true \
+            --set externalSecret.enabled=true --set externalSecret.secretStoreRef.name=ci-store \
+            --set 'externalSecret.dataFrom[0].extract.key=ci/worker' | kubeconform -strict -summary "${schemas[@]}"
+          # worker scaled by KEDA
+          helm template ci charts/worker --set keda.enabled=true --set 'keda.triggers[0].type=redis' \
+            --set 'keda.triggers[0].metadata.address=redis:6379' --set 'keda.triggers[0].metadata.listName=jobs' \
+            --set 'keda.triggers[0].metadata.listLength=5' | kubeconform -strict -summary "${schemas[@]}"
 
   install:
     runs-on: ubuntu-latest
@@ -89,7 +106,7 @@ jobs:
 
       - name: Build chart dependencies
         run: |
-          for c in charts/app charts/cronjob; do
+          for c in charts/app charts/cronjob charts/worker; do
             helm dependency build "$c"
           done
 
@@ -114,10 +131,34 @@ jobs:
             if [ "$done_jobs" -ge 1 ]; then
               echo "cronjob completed $done_jobs run(s)"
               kubectl get jobs -A | grep cronjob-
-              exit 0
+              break
             fi
             sleep 10
           done
-          echo "no cronjob run completed in time"
-          kubectl get pods -A
-          exit 1
+          if [ "$done_jobs" -lt 1 ]; then
+            echo "no cronjob run completed in time"
+            kubectl get pods -A
+            exit 1
+          fi
+
+      - name: Check the worker releases
+        run: |
+          set -euo pipefail
+          kubectl get deploy,sts,pdb,networkpolicy -A
+          # worker releases: one Deployment (default ci values) and one StatefulSet
+          kubectl wait --for=condition=Available deploy -l app.kubernetes.io/name=worker -A --timeout=180s
+          sts=$(kubectl get sts -A -l app.kubernetes.io/name=worker -o jsonpath='{.items[0].metadata.namespace}/{.items[0].metadata.name}')
+          echo "waiting for statefulset $sts"
+          kubectl -n "${sts%%/*}" rollout status "sts/${sts##*/}" --timeout=180s
+          kubectl get pvc -A
+          bound=$(kubectl get pvc -A -o jsonpath='{range .items[*]}{.status.phase}{"\n"}{end}' | grep -c '^Bound' || true)
+          if [ "$bound" -lt 2 ]; then
+            echo "expected 2 bound PVCs for the StatefulSet, found $bound"
+            exit 1
+          fi
+          np=$(kubectl get networkpolicy -A --no-headers | wc -l)
+          echo "$np NetworkPolicy objects created"
+          if [ "$np" -lt 2 ]; then
+            echo "expected NetworkPolicies from the app and cronjob networkpolicy ci values"
+            exit 1
+          fi
