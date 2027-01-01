@@ -2,7 +2,7 @@ apiVersion: v2
 name: cronjob
 description: A hardened CronJob for scheduled batch work, with ServiceAccount, ConfigMap/Secret refs and history limits.
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "1.37"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/yateeshhemanth/helm-charts
@@ -12,10 +12,19 @@ keywords:
   - cronjob
   - batch
   - security
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/changes: |
+    - kind: added
+      description: Optional NetworkPolicy for job pods, denying all ingress by default
+    - kind: added
+      description: Optional ExternalSecret whose Secret is loaded with envFrom
+    - kind: changed
+      description: Job pods get checksum annotations for the chart ConfigMap and ExternalSecret
 maintainers:
   - name: Yateesh Hemanth
     url: https://github.com/yateeshhemanth
 dependencies:
   - name: common
-    version: 0.1.0
+    version: 0.2.0
     repository: file://../common

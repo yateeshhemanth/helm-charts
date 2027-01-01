@@ -2,7 +2,7 @@ apiVersion: v2
 name: app
 description: A hardened Deployment for a stateless web app or API, with Service, Ingress, HPA, PDB and optional ServiceMonitor.
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "1.27-alpine"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/yateeshhemanth/helm-charts
@@ -12,10 +12,23 @@ keywords:
   - deployment
   - web
   - security
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/changes: |
+    - kind: added
+      description: Optional NetworkPolicy (default deny ingress, allow same namespace and ingress controller)
+    - kind: added
+      description: Optional Gateway API HTTPRoute as an alternative to Ingress
+    - kind: added
+      description: Optional ExternalSecret whose Secret is loaded with envFrom
+    - kind: added
+      description: extraVolumes, extraVolumeMounts, initContainers and sidecars
+    - kind: changed
+      description: Depends on common 0.2.0
 maintainers:
   - name: Yateesh Hemanth
     url: https://github.com/yateeshhemanth
 dependencies:
   - name: common
-    version: 0.1.0
+    version: 0.2.0
     repository: file://../common

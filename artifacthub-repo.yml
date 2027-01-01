@@ -1,0 +1,7 @@
+# Artifact Hub repository metadata
+# https://artifacthub.io/docs/topics/repositories/helm-charts-repositories/#repository-metadata
+# Used if this chart repo is added to Artifact Hub. Nothing here changes the
+# GitHub Pages index.
+owners:
+  - name: Yateesh Hemanth
+    email: 89016161+yateeshhemanth@users.noreply.github.com
