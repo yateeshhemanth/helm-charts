@@ -17,15 +17,8 @@ spec:
       {{- include "common.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- if or .Values.configMap.create .Values.podAnnotations }}
-      annotations:
-        {{- if .Values.configMap.create }}
-        # Roll pods when the chart-managed ConfigMap changes.
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        {{- end }}
-        {{- with .Values.podAnnotations }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
+      {{- with include "common.podAnnotations" (dict "root" . "configMapPath" "configmap.yaml") | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       labels:
         {{- include "common.selectorLabels" . | nindent 8 }}
@@ -45,6 +38,10 @@ spec:
       priorityClassName: {{ . }}
       {{- end }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.initContainers }}
+      initContainers:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: {{ include "common.name" . }}
           image: {{ include "common.image" (dict "image" .Values.image "root" .) | quote }}
@@ -79,11 +76,14 @@ spec:
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- with .Values.volumeMounts }}
+          {{- with concat .Values.volumeMounts .Values.extraVolumeMounts }}
           volumeMounts:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-      {{- with .Values.volumes }}
+        {{- with .Values.sidecars }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with concat .Values.volumes .Values.extraVolumes }}
       volumes:
         {{- toYaml . | nindent 8 }}
       {{- end }}

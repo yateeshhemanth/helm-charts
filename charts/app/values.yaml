@@ -60,9 +60,32 @@ configMap:
   data: {}
 
 # Names of existing ConfigMaps / Secrets to load with envFrom.
-# The chart never creates Secrets, so credentials stay out of values files.
 envFromConfigMaps: []
 envFromSecrets: []
+
+# Optional ExternalSecret (needs the external-secrets operator and a SecretStore
+# or ClusterSecretStore that already exists). The operator writes the Secret
+# named externalSecret.target.name (default <fullname>-secrets) and the
+# container loads it with envFrom. Pods roll when this spec changes.
+externalSecret:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: ""
+    kind: SecretStore
+  target:
+    name: ""
+    creationPolicy: Owner
+  # data:
+  #   - secretKey: DB_PASSWORD
+  #     remoteRef:
+  #       key: prod/db
+  #       property: password
+  data: []
+  # dataFrom:
+  #   - extract:
+  #       key: prod/app
+  dataFrom: []
 
 livenessProbe:
   enabled: true
@@ -112,6 +135,21 @@ volumeMounts:
   - name: cache
     mountPath: /var/cache/nginx
 
+# Extra volumes and mounts, appended after the lists above. Handy for adding a
+# config file or PVC without repeating the nginx emptyDirs.
+extraVolumes: []
+extraVolumeMounts: []
+
+# Passed through as-is. initContainers run before the app starts; sidecars are
+# added next to the app container. Neither gets the security defaults applied,
+# so set securityContext on them yourself.
+# initContainers:
+#   - name: wait-for-db
+#     image: busybox:1.37
+#     command: ["sh", "-c", "until nc -z db 5432; do sleep 2; done"]
+initContainers: []
+sidecars: []
+
 # Spread pods across nodes. ScheduleAnyway so a single-node cluster still
 # schedules everything. The selector is filled in with the chart's labels
 # unless you set one.
@@ -155,6 +193,39 @@ ingress:
   #     hosts:
   #       - app.example.com
   tls: []
+
+# Gateway API alternative to Ingress. Needs the Gateway API CRDs and a Gateway
+# that the route can attach to. Can't be enabled together with ingress.
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs:
+    - name: gateway
+  hostnames: []
+  # Leave empty for a single rule that sends "/" (PathPrefix) to the Service.
+  # Otherwise the rules are used as written, so backendRefs must be set.
+  rules: []
+
+# Optional NetworkPolicy. Ingress is denied by default, then allowed from pods
+# in the same namespace and from the ingress controller namespace.
+networkPolicy:
+  enabled: false
+  ingress:
+    allowSameNamespace: true
+    allowIngressController: true
+    # Matched with the kubernetes.io/metadata.name label, which every namespace has.
+    ingressControllerNamespace: ingress-nginx
+    # Use this instead of ingressControllerNamespace for controllers labelled differently.
+    ingressControllerNamespaceLabels: {}
+    # Optional pod labels of the controller, e.g. app.kubernetes.io/name: ingress-nginx
+    ingressControllerPodLabels: {}
+    # Extra ingress rules, written as in the NetworkPolicy spec.
+    extraRules: []
+  egress:
+    # When false, egress is not restricted.
+    enabled: false
+    allowDNS: true
+    extraRules: []
 
 autoscaling:
   enabled: false
